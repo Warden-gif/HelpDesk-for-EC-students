@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}College Helpdesk{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a
+        class="brand"
+        href="{% if current_user and current_user.is_admin %}{{ url_for('admin_panel') }}{% elif current_user %}{{ url_for('my_tickets') }}{% else %}{{ url_for('index') }}{% endif %}"
+      >
+        <span class="brand-mark" aria-hidden="true">CH</span>
+        <span class="brand-text">
+          <strong>College Helpdesk</strong>
+          <small>Служба поддержки колледжа</small>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="Основная навигация">
+        {% if current_user and current_user.is_admin %}
+          <a
+            class="nav-link nav-link-admin {% if active_page == 'admin' %}is-active{% endif %}"
+            href="{{ url_for('admin_panel') }}"
+          >
+            Заявки и ответы
+          </a>
+          <a
+            class="nav-link {% if active_page == 'stats' %}is-active{% endif %}"
+            href="{{ url_for('statistics') }}"
+          >
+            Статистика
+          </a>
+        {% elif current_user %}
+          <a
+            class="nav-link {% if active_page == 'my_tickets' %}is-active{% endif %}"
+            href="{{ url_for('my_tickets') }}"
+          >
+            Мои заявки
+          </a>
+          <a
+            class="nav-link {% if active_page == 'create' %}is-active{% endif %}"
+            href="{{ url_for('create_ticket') }}"
+          >
+            + Создать заявку
+          </a>
+          <a
+            class="nav-link {% if active_page == 'tickets' %}is-active{% endif %}"
+            href="{{ url_for('index') }}"
+          >
+            Все заявки
+          </a>
+          <a
+            class="nav-link {% if active_page == 'stats' %}is-active{% endif %}"
+            href="{{ url_for('statistics') }}"
+          >
+            Статистика
+          </a>
+        {% else %}
+          <a
+            class="nav-link {% if active_page == 'tickets' %}is-active{% endif %}"
+            href="{{ url_for('index') }}"
+          >
+            Все заявки
+          </a>
+          <a
+            class="nav-link {% if active_page == 'stats' %}is-active{% endif %}"
+            href="{{ url_for('statistics') }}"
+          >
+            Статистика
+          </a>
+        {% endif %}
+      </nav>
+
+      <div class="auth-bar">
+        {% if current_user %}
+          <div class="user-chip" title="{{ current_user.email }}">
+            <span class="badge badge-role-{{ current_user.role }}">
+              {{ role_labels[current_user.role] }}
+            </span>
+            <span class="user-chip-name">{{ current_user.name }}</span>
+          </div>
+          <form method="post" action="{{ url_for('logout') }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Выйти</button>
+          </form>
+        {% else %}
+          <a
+            class="btn btn-ghost btn-sm"
+            href="{{ url_for('login') }}"
+          >
+            Вход
+          </a>
+          <a
+            class="btn btn-primary btn-sm"
+            href="{{ url_for('register') }}"
+          >
+            Регистрация
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alerts" role="status" aria-live="polite">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>College Helpdesk &middot; Учебный проект на Python + Flask + SQLite</span>
+      <span>Используйте вымышленные данные для примеров; пароли хранятся в хешированном виде</span>
+    </div>
+  </footer>
+</body>
+</html>

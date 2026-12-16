@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Ошибка {{ code }} — College Helpdesk{% endblock %}
+
+{% block content %}
+<section class="card error-card">
+  <span class="error-code">HTTP {{ code }}</span>
+  <h1>{{ title }}</h1>
+  <p class="subtitle">{{ message }}</p>
+  <div class="empty-actions">
+    {% if current_user and current_user.is_admin %}
+      <a class="btn btn-primary" href="{{ url_for('admin_panel') }}">В панель администратора</a>
+    {% elif current_user %}
+      <a class="btn btn-primary" href="{{ url_for('my_tickets') }}">Мои заявки</a>
+      <a class="btn btn-secondary" href="{{ url_for('create_ticket') }}">+ Создать заявку</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('login') }}">Войти</a>
+      <a class="btn btn-secondary" href="{{ url_for('register') }}">Регистрация</a>
+      <a class="btn btn-ghost" href="{{ url_for('index') }}">На главную</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

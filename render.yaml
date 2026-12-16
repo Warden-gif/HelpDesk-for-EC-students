@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: college-helpdesk
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: HELPDESK_SEED_DEMO
+        value: "1"
+      - key: HELPDESK_ADMIN_KEY
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true

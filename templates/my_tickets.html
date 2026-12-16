@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Мои заявки — College Helpdesk{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <div class="ticket-badges mb-xs">
+      <span class="badge badge-role-student">Кабинет студента</span>
+      <span class="hint">{{ student_user.name }} &middot; {{ student_user.email }}</span>
+    </div>
+    <h1>Мои заявки</h1>
+    <p class="subtitle">
+      Все обращения, оставленные из вашего аккаунта: отслеживайте текущие статусы, ответы администраторов и уже решенные заявки.
+    </p>
+  </div>
+  <div class="header-actions">
+    <a class="btn btn-primary" href="{{ url_for('create_ticket') }}">+ Создать заявку</a>
+  </div>
+</section>
+
+<section class="mini-stats" aria-label="Статистика ваших заявок">
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">Всего оставлено</span>
+    <strong class="mini-stat-value">{{ stats.total_tickets }}</strong>
+  </div>
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">Новые (new)</span>
+    <strong class="mini-stat-value text-new">{{ stats.by_status['new'] }}</strong>
+  </div>
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">В работе (in_progress)</span>
+    <strong class="mini-stat-value text-progress">{{ stats.by_status['in_progress'] }}</strong>
+  </div>
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">Уже решены (solved)</span>
+    <strong class="mini-stat-value text-solved">{{ stats.by_status['solved'] }}</strong>
+  </div>
+</section>
+
+<section class="card filter-card" aria-label="Фильтр моих заявок">
+  <div class="quick-chips">
+    <a
+      class="chip {% if not filters.status %}is-active{% endif %}"
+      href="{{ url_for('my_tickets') }}"
+    >
+      Все мои ({{ stats.total_tickets }})
+    </a>
+    <a
+      class="chip {% if filters.status == 'new' %}is-active{% endif %}"
+      href="{{ url_for('my_tickets', status='new') }}"
+    >
+      Новые ({{ stats.by_status['new'] }})
+    </a>
+    <a
+      class="chip {% if filters.status == 'in_progress' %}is-active{% endif %}"
+      href="{{ url_for('my_tickets', status='in_progress') }}"
+    >
+      В работе ({{ stats.by_status['in_progress'] }})
+    </a>
+    <a
+      class="chip {% if filters.status == 'solved' %}is-active{% endif %}"
+      href="{{ url_for('my_tickets', status='solved') }}"
+    >
+      Решенные ({{ stats.by_status['solved'] }})
+    </a>
+  </div>
+
+  <form method="get" action="{{ url_for('my_tickets') }}" class="filter-form mt-sm">
+    <div class="form-group filter-search">
+      <label for="my-q">Поиск по моим заявкам</label>
+      <input
+        id="my-q"
+        name="q"
+        type="search"
+        maxlength="{{ limits.search }}"
+        value="{{ filters.q }}"
+        placeholder="Тема или описание..."
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="my-category">Категория</label>
+      <select id="my-category" name="category">
+        <option value="">Все категории</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>
+            {{ category_labels[cat] }} ({{ cat }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="my-status">Статус</label>
+      <select id="my-status" name="status">
+        <option value="">Все статусы</option>
+        {% for st in statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>
+            {{ status_labels[st] }} ({{ st }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Найти</button>
+      {% if filters.q or filters.category or filters.status %}
+        <a class="btn btn-ghost" href="{{ url_for('my_tickets') }}">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if filter_errors %}
+    <div class="alert alert-error mt-sm" role="alert">
+      <strong>Ошибка фильтрации:</strong>
+      <ul class="error-list">
+        {% for err in filter_errors %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</section>
+
+{% if tickets %}
+  <div class="results-bar">
+    <span>Показано ваших заявок: <strong>{{ tickets | length }}</strong></span>
+  </div>
+
+  <section class="ticket-list" aria-label="Список ваших заявок">
+    {% for ticket in tickets %}
+      <article class="card ticket-card" id="ticket-{{ ticket.id }}">
+        <div class="ticket-top">
+          <div class="ticket-badges">
+            <span class="ticket-id">#{{ ticket.id }}</span>
+            <span class="badge badge-cat badge-cat-{{ ticket.category }}">
+              {{ category_labels[ticket.category] }} &middot; {{ ticket.category }}
+            </span>
+            <span class="badge badge-status badge-status-{{ ticket.status }}">
+              {{ status_labels[ticket.status] }} &middot; {{ ticket.status }}
+            </span>
+          </div>
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('ticket_detail', raw_ticket_id=ticket.id) }}">
+            Подробнее &rarr;
+          </a>
+        </div>
+
+        <h2 class="ticket-title">
+          <a href="{{ url_for('ticket_detail', raw_ticket_id=ticket.id) }}">{{ ticket.title }}</a>
+        </h2>
+
+        <p class="ticket-meta">
+          <span>Создана: {{ ticket.created_at }}</span>
+          <span>Обновлена: {{ ticket.updated_at }}</span>
+        </p>
+
+        <p class="ticket-description">{{ ticket.description }}</p>
+
+        <div class="replies-block">
+          <h3 class="replies-heading">Ответы администратора ({{ ticket.replies | length }})</h3>
+          {% if ticket.replies %}
+            <ul class="reply-list">
+              {% for reply in ticket.replies %}
+                <li class="reply-item">
+                  <div class="reply-header">
+                    <strong>{{ reply.staff_name }}</strong>
+                    <span class="reply-time">{{ reply.created_at }}</span>
+                  </div>
+                  <p class="reply-message">{{ reply.message }}</p>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-replies">Заявка принята и ожидает ответа администратора.</p>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="card empty-state">
+    {% if stats.total_tickets == 0 %}
+      <h2>У вас пока нет созданных заявок</h2>
+      <p>Создайте первое обращение в службу поддержки — оно сохранится в вашем аккаунте и вы сможете отслеживать его решение.</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" href="{{ url_for('create_ticket') }}">+ Создать первую заявку</a>
+      </div>
+    {% else %}
+      <h2>По выбранным фильтрам заявок нет</h2>
+      <p>Сбросьте фильтр, чтобы увидеть все ваши оставленные и решенные заявки.</p>
+      <div class="empty-actions">
+        <a class="btn btn-secondary" href="{{ url_for('my_tickets') }}">Показать все мои заявки</a>
+      </div>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

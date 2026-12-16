@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Вход в аккаунт — College Helpdesk{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Вход в аккаунт</h1>
+    <p class="subtitle">
+      Войдите по почте и паролю. Для входа в аккаунт администратора дополнительно требуется спец-ключ подтверждения.
+    </p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('register') }}">Нет аккаунта? Регистрация</a>
+</section>
+
+<section class="card auth-card">
+  {% if errors %}
+    <div class="alert alert-error" role="alert">
+      <strong>Не удалось войти:</strong>
+      <ul class="error-list">
+        {% for err in errors %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('login') }}" class="stack-form" novalidate>
+    <input type="hidden" name="next" value="{{ next_url }}">
+
+    <div class="form-group">
+      <label for="email">Электронная почта (email) *</label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        required
+        maxlength="{{ limits.email }}"
+        value="{{ form_data.email }}"
+        autocomplete="email"
+        placeholder="name@college.example"
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="password">Пароль *</label>
+      <input
+        id="password"
+        name="password"
+        type="password"
+        required
+        maxlength="{{ limits.max_password }}"
+        autocomplete="current-password"
+        placeholder="Введите пароль от аккаунта"
+      >
+    </div>
+
+    <div class="form-group admin-key-box">
+      <label for="admin_key">Спец-ключ подтверждения администратора (только для админов)</label>
+      <input
+        id="admin_key"
+        name="admin_key"
+        type="password"
+        maxlength="{{ limits.admin_key }}"
+        autocomplete="off"
+        placeholder="Студентам оставьте это поле пустым"
+      >
+      <small class="hint">
+        Студенты входят только по почте и паролю. Администраторам необходимо ввести спец-ключ подтверждения.
+      </small>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Войти</button>
+      <a class="btn btn-ghost" href="{{ url_for('register') }}">Создать аккаунт</a>
+    </div>
+  </form>
+
+  <div class="auth-tip mt-md">
+    <strong>Разделение возможностей:</strong>
+    <p>
+      <strong>Студент</strong> — создает заявки и в любой момент после входа видит в разделе «Мои заявки», какие обращения оставлены и какие уже решены.
+    </p>
+    <p>
+      <strong>Администратор</strong> — после входа с паролем и спец-ключом попадает на страницу со всеми заявками и формой ответов (без создания заявок).
+    </p>
+  </div>
+</section>
+{% endblock %}

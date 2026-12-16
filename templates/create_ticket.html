@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Создать заявку — College Helpdesk{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Создать заявку (Create Ticket)</h1>
+    <p class="subtitle">
+      Заполните форму обращения в службу поддержки колледжа. Новая заявка автоматически получит статус <code>new</code>.
+    </p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('my_tickets') }}">&larr; Мои заявки</a>
+</section>
+
+<section class="card form-card">
+  {% if errors %}
+    <div class="alert alert-error" role="alert">
+      <strong>Проверьте заполнение формы:</strong>
+      <ul class="error-list">
+        {% for err in errors %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('create_ticket') }}" class="stack-form" novalidate>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="student_name">Имя или вымышленный ID студента *</label>
+        <input
+          id="student_name"
+          name="student_name"
+          type="text"
+          required
+          maxlength="{{ limits.student_name }}"
+          value="{{ form_data.student_name }}"
+          placeholder="Например: Алексей М. (ST-104)"
+        >
+        <small class="hint">Используйте псевдоним или учебный ID, до {{ limits.student_name }} символов.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="category">Категория обращения *</label>
+        <select id="category" name="category" required>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if form_data.category == cat %}selected{% endif %}>
+              {{ category_labels[cat] }} ({{ cat }})
+            </option>
+          {% endfor %}
+        </select>
+        <small class="hint">Допустимые категории: IT, schedule, documents, other.</small>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="title">Тема заявки *</label>
+      <input
+        id="title"
+        name="title"
+        type="text"
+        required
+        maxlength="{{ limits.title }}"
+        value="{{ form_data.title }}"
+        placeholder="Кратко сформулируйте проблему"
+      >
+      <small class="hint">До {{ limits.title }} символов.</small>
+    </div>
+
+    <div class="form-group">
+      <label for="description">Подробное описание проблемы *</label>
+      <textarea
+        id="description"
+        name="description"
+        rows="5"
+        required
+        maxlength="{{ limits.description }}"
+        placeholder="Укажите аудиторию, номер группы или детали вопроса (без паролей и личных документов)."
+      >{{ form_data.description }}</textarea>
+      <small class="hint">До {{ limits.description }} символов.</small>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Отправить заявку</button>
+      <a class="btn btn-ghost" href="{{ url_for('my_tickets') }}">Отмена</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

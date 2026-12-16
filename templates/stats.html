@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Статистика — College Helpdesk{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Статистика обращений (Statistics)</h1>
+    <p class="subtitle">
+      Сводка по общему количеству заявок, распределению по категориям и статусам обработки.
+    </p>
+  </div>
+  {% if current_user and current_user.is_admin %}
+    <a class="btn btn-ghost" href="{{ url_for('admin_panel') }}">&larr; К панели администратора</a>
+  {% else %}
+    <a class="btn btn-ghost" href="{{ url_for('index') }}">&larr; К заявкам</a>
+  {% endif %}
+</section>
+
+<section class="kpi-grid" aria-label="Ключевые показатели">
+  <div class="card kpi-card">
+    <span class="kpi-label">Всего заявок</span>
+    <strong class="kpi-value">{{ stats.total_tickets }}</strong>
+    <span class="kpi-note">За все время работы</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Решено (solved)</span>
+    <strong class="kpi-value text-solved">{{ stats.by_status['solved'] }}</strong>
+    <span class="kpi-note">{{ stats.solved_percentage }}% от общего числа</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Открытые (new + in_progress)</span>
+    <strong class="kpi-value text-progress">
+      {{ stats.by_status['new'] + stats.by_status['in_progress'] }}
+    </strong>
+    <span class="kpi-note">Требуют внимания сотрудников</span>
+  </div>
+  <div class="card kpi-card">
+    <span class="kpi-label">Ответов сотрудников</span>
+    <strong class="kpi-value">{{ stats.total_replies }}</strong>
+    <span class="kpi-note">Записей в таблице ticket_replies</span>
+  </div>
+</section>
+
+<div class="stats-grid">
+  <section class="card">
+    <h2 class="section-title">Заявки по категориям</h2>
+    <div class="bar-list">
+      {% for cat in categories %}
+        {% set count = stats.by_category[cat] %}
+        {% set pct = ((count / stats.total_tickets) * 100) | round(1) if stats.total_tickets > 0 else 0 %}
+        <div class="bar-row">
+          <div class="bar-header">
+            <a href="{{ url_for('index', category=cat) }}" class="bar-label">
+              <span class="badge badge-cat badge-cat-{{ cat }}">{{ cat }}</span>
+              <span>{{ category_labels[cat] }}</span>
+            </a>
+            <span class="bar-value"><strong>{{ count }}</strong> ({{ pct }}%)</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill fill-cat-{{ cat }}" style="width: {{ pct }}%;"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="table-wrap mt-md">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Категория</th>
+            <th>Код</th>
+            <th class="num">Заявок</th>
+            <th class="num">Доля</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in categories %}
+            {% set count = stats.by_category[cat] %}
+            {% set pct = ((count / stats.total_tickets) * 100) | round(1) if stats.total_tickets > 0 else 0 %}
+            <tr>
+              <td><a href="{{ url_for('index', category=cat) }}">{{ category_labels[cat] }}</a></td>
+              <td><code>{{ cat }}</code></td>
+              <td class="num"><strong>{{ count }}</strong></td>
+              <td class="num">{{ pct }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section-title">Заявки по статусам</h2>
+    <div class="bar-list">
+      {% for st in statuses %}
+        {% set count = stats.by_status[st] %}
+        {% set pct = ((count / stats.total_tickets) * 100) | round(1) if stats.total_tickets > 0 else 0 %}
+        <div class="bar-row">
+          <div class="bar-header">
+            <a href="{{ url_for('index', status=st) }}" class="bar-label">
+              <span class="badge badge-status badge-status-{{ st }}">{{ st }}</span>
+              <span>{{ status_labels[st] }}</span>
+            </a>
+            <span class="bar-value"><strong>{{ count }}</strong> ({{ pct }}%)</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill fill-status-{{ st }}" style="width: {{ pct }}%;"></div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="table-wrap mt-md">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Статус</th>
+            <th>Код</th>
+            <th class="num">Заявок</th>
+            <th class="num">Доля</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for st in statuses %}
+            {% set count = stats.by_status[st] %}
+            {% set pct = ((count / stats.total_tickets) * 100) | round(1) if stats.total_tickets > 0 else 0 %}
+            <tr>
+              <td><a href="{{ url_for('index', status=st) }}">{{ status_labels[st] }}</a></td>
+              <td><code>{{ st }}</code></td>
+              <td class="num"><strong>{{ count }}</strong></td>
+              <td class="num">{{ pct }}%</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

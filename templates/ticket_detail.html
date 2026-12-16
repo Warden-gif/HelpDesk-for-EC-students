@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Заявка #{{ ticket.id }} — College Helpdesk{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <div class="ticket-badges mb-xs">
+      <span class="ticket-id">#{{ ticket.id }}</span>
+      <span class="badge badge-cat badge-cat-{{ ticket.category }}">
+        {{ category_labels[ticket.category] }} &middot; {{ ticket.category }}
+      </span>
+      <span class="badge badge-status badge-status-{{ ticket.status }}">
+        {{ status_labels[ticket.status] }} &middot; {{ ticket.status }}
+      </span>
+    </div>
+    <h1>{{ ticket.title }}</h1>
+    <p class="subtitle">
+      Студент: <strong>{{ ticket.student_name }}</strong> &middot;
+      Создана: {{ ticket.created_at }} &middot;
+      Обновлена: {{ ticket.updated_at }}
+    </p>
+  </div>
+  {% if current_user and current_user.is_admin %}
+    <a class="btn btn-ghost" href="{{ url_for('admin_panel') }}">&larr; Все заявки (Админ)</a>
+  {% elif current_user %}
+    <a class="btn btn-ghost" href="{{ url_for('my_tickets') }}">&larr; Мои заявки</a>
+  {% else %}
+    <a class="btn btn-ghost" href="{{ url_for('index') }}">&larr; Все заявки</a>
+  {% endif %}
+</section>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card">
+      <h2 class="section-title">Описание проблемы</h2>
+      <p class="ticket-description">{{ ticket.description }}</p>
+    </section>
+
+    <section class="card">
+      <h2 class="section-title">История ответов сотрудников ({{ ticket.replies | length }})</h2>
+      {% if ticket.replies %}
+        <ul class="reply-list">
+          {% for reply in ticket.replies %}
+            <li class="reply-item">
+              <div class="reply-header">
+                <strong>{{ reply.staff_name }}</strong>
+                <span class="reply-time">{{ reply.created_at }}</span>
+              </div>
+              <p class="reply-message">{{ reply.message }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-replies">Сотрудники еще не оставили ответ на эту заявку.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <aside class="detail-sidebar">
+    {% if current_user and current_user.is_admin %}
+      {% if errors %}
+        <div class="alert alert-error" role="alert">
+          <strong>Не удалось сохранить изменения:</strong>
+          <ul class="error-list">
+            {% for err in errors %}
+              <li>{{ err }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <section class="card">
+        <h2 class="section-title">Статус заявки</h2>
+        <form method="post" action="{{ url_for('update_status', raw_ticket_id=ticket.id) }}" class="stack-form">
+          <input type="hidden" name="source" value="detail">
+          <div class="form-group">
+            <label for="status_only">Текущий статус</label>
+            <select id="status_only" name="status">
+              {% for st in statuses %}
+                <option value="{{ st }}" {% if ticket.status == st %}selected{% endif %}>
+                  {{ status_labels[st] }} ({{ st }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-secondary btn-block" type="submit">Обновить статус</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title">Ответ администратора</h2>
+        <form method="post" action="{{ url_for('add_reply', raw_ticket_id=ticket.id) }}" class="stack-form" novalidate>
+          <input type="hidden" name="source" value="detail">
+          <div class="form-group">
+            <label for="staff_name">Имя администратора *</label>
+            <input
+              id="staff_name"
+              name="staff_name"
+              type="text"
+              required
+              maxlength="{{ limits.staff_name }}"
+              value="{{ reply_form.staff_name or current_user.name }}"
+              placeholder="Например: Методист Е. Волкова"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="reply_status">Обновить статус вместе с ответом</label>
+            <select id="reply_status" name="status">
+              {% for st in statuses %}
+                <option value="{{ st }}" {% if reply_form.status == st %}selected{% endif %}>
+                  {{ status_labels[st] }} ({{ st }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="message">Сообщение *</label>
+            <textarea
+              id="message"
+              name="message"
+              rows="4"
+              required
+              maxlength="{{ limits.reply }}"
+              placeholder="Введите ответ для студента..."
+            >{{ reply_form.message }}</textarea>
+            <small class="hint">До {{ limits.reply }} символов.</small>
+          </div>
+
+          <button class="btn btn-primary btn-block" type="submit">Добавить ответ</button>
+        </form>
+      </section>
+    {% else %}
+      <section class="card">
+        <h2 class="section-title">Статус обработки</h2>
+        {% if current_user %}
+          <p class="subtitle">
+            Отвечать на обращения и менять статусы может только администратор. Все ответы по вашим заявкам сохраняются в разделе «Мои заявки».
+          </p>
+          <div class="stack-form mt-sm">
+            <a class="btn btn-secondary btn-block" href="{{ url_for('my_tickets') }}">
+              Перейти к моим заявкам
+            </a>
+          </div>
+        {% else %}
+          <p class="subtitle">
+            Войдите как студент, чтобы оставлять заявки, или как администратор (с паролем и спец-ключом), чтобы отвечать на обращения.
+          </p>
+          <div class="stack-form mt-sm">
+            <a class="btn btn-primary btn-block" href="{{ url_for('login') }}">
+              Войти в аккаунт
+            </a>
+            <a class="btn btn-secondary btn-block" href="{{ url_for('register') }}">
+              Регистрация
+            </a>
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

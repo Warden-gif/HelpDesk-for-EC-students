@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}Заявки — College Helpdesk{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1>Обращения в службу поддержки</h1>
+    <p class="subtitle">
+      {% if current_user %}
+        Общий список заявок с поиском и фильтрацией. Ваши личные заявки находятся во вкладке «Мои заявки».
+      {% else %}
+        Войдите как студент, чтобы создать заявку и отслеживать её решение, или как администратор (по паролю и спец-ключу), чтобы отвечать на обращения.
+      {% endif %}
+    </p>
+  </div>
+  <div class="header-actions">
+    {% if current_user %}
+      <a class="btn btn-primary" href="{{ url_for('create_ticket') }}">+ Создать заявку</a>
+      <a class="btn btn-secondary" href="{{ url_for('my_tickets') }}">Мои заявки</a>
+    {% else %}
+      <a class="btn btn-primary" href="{{ url_for('login') }}">Войти</a>
+      <a class="btn btn-secondary" href="{{ url_for('register') }}">Регистрация</a>
+    {% endif %}
+    {% if stats.total_tickets == 0 %}
+      <form method="post" action="{{ url_for('seed_demo_route') }}">
+        <button class="btn btn-ghost" type="submit">Загрузить демо-данные</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="mini-stats" aria-label="Краткая сводка">
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">Всего заявок</span>
+    <strong class="mini-stat-value">{{ stats.total_tickets }}</strong>
+  </div>
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">Новые (new)</span>
+    <strong class="mini-stat-value text-new">{{ stats.by_status['new'] }}</strong>
+  </div>
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">В работе (in_progress)</span>
+    <strong class="mini-stat-value text-progress">{{ stats.by_status['in_progress'] }}</strong>
+  </div>
+  <div class="mini-stat-card">
+    <span class="mini-stat-label">Решены (solved)</span>
+    <strong class="mini-stat-value text-solved">{{ stats.by_status['solved'] }}</strong>
+  </div>
+</section>
+
+<section class="card filter-card" aria-label="Поиск и фильтрация">
+  <form method="get" action="{{ url_for('index') }}" class="filter-form">
+    <div class="form-group filter-search">
+      <label for="q">Поиск по ключевым словам</label>
+      <input
+        id="q"
+        name="q"
+        type="search"
+        maxlength="{{ limits.search }}"
+        value="{{ filters.q }}"
+        placeholder="Тема, описание или имя студента..."
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="category">Категория</label>
+      <select id="category" name="category">
+        <option value="">Все категории</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>
+            {{ category_labels[cat] }} ({{ cat }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="status">Статус</label>
+      <select id="status" name="status">
+        <option value="">Все статусы</option>
+        {% for st in statuses %}
+          <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>
+            {{ status_labels[st] }} ({{ st }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn btn-primary" type="submit">Найти</button>
+      {% if filters.q or filters.category or filters.status %}
+        <a class="btn btn-ghost" href="{{ url_for('index') }}">Сбросить</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if filter_errors %}
+    <div class="alert alert-error mt-sm" role="alert">
+      <strong>Ошибка фильтрации:</strong>
+      <ul class="error-list">
+        {% for err in filter_errors %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+</section>
+
+{% if tickets %}
+  <div class="results-bar">
+    <span>Найдено заявок: <strong>{{ tickets | length }}</strong></span>
+  </div>
+
+  <section class="ticket-list" aria-label="Список заявок">
+    {% for ticket in tickets %}
+      <article class="card ticket-card" id="ticket-{{ ticket.id }}">
+        <div class="ticket-top">
+          <div class="ticket-badges">
+            <span class="ticket-id">#{{ ticket.id }}</span>
+            <span class="badge badge-cat badge-cat-{{ ticket.category }}">
+              {{ category_labels[ticket.category] }} &middot; {{ ticket.category }}
+            </span>
+            <span class="badge badge-status badge-status-{{ ticket.status }}">
+              {{ status_labels[ticket.status] }} &middot; {{ ticket.status }}
+            </span>
+          </div>
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('ticket_detail', raw_ticket_id=ticket.id) }}">
+            Открыть карточку &rarr;
+          </a>
+        </div>
+
+        <h2 class="ticket-title">
+          <a href="{{ url_for('ticket_detail', raw_ticket_id=ticket.id) }}">{{ ticket.title }}</a>
+        </h2>
+
+        <p class="ticket-meta">
+          <span>Студент: <strong>{{ ticket.student_name }}</strong></span>
+          <span>Создана: {{ ticket.created_at }}</span>
+          <span>Обновлена: {{ ticket.updated_at }}</span>
+        </p>
+
+        <p class="ticket-description">{{ ticket.description }}</p>
+
+        <div class="replies-block">
+          <h3 class="replies-heading">
+            Ответы администратора ({{ ticket.replies | length }})
+          </h3>
+          {% if ticket.replies %}
+            <ul class="reply-list">
+              {% for reply in ticket.replies %}
+                <li class="reply-item">
+                  <div class="reply-header">
+                    <strong>{{ reply.staff_name }}</strong>
+                    <span class="reply-time">{{ reply.created_at }}</span>
+                  </div>
+                  <p class="reply-message">{{ reply.message }}</p>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="empty-replies">Ответов администратора пока нет.</p>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="card empty-state">
+    {% if stats.total_tickets == 0 %}
+      <h2>Заявок пока нет</h2>
+      <p>Зарегистрируйтесь как студент, чтобы создать первую заявку, или загрузите набор вымышленных демонстрационных данных.</p>
+      <div class="empty-actions">
+        {% if current_user %}
+          <a class="btn btn-primary" href="{{ url_for('create_ticket') }}">+ Создать заявку</a>
+        {% else %}
+          <a class="btn btn-primary" href="{{ url_for('register') }}">Регистрация студента</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('seed_demo_route') }}">
+          <button class="btn btn-secondary" type="submit">Загрузить демо-данные</button>
+        </form>
+      </div>
+    {% else %}
+      <h2>По заданным параметрам ничего не найдено</h2>
+      <p>Попробуйте изменить ключевые слова или сбросить выбранные фильтры категории и статуса.</p>
+      <div class="empty-actions">
+        <a class="btn btn-secondary" href="{{ url_for('index') }}">Показать все заявки</a>
+      </div>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}
